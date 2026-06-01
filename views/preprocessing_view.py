@@ -127,6 +127,11 @@ Cột tiền tệ thường có phân bố lệch nặng — vài khách VIP chi
                     st.error(f"❌ Lỗi tiền xử lý: {e}")
                     return
 
+            # Dọn dẹp bộ nhớ đệm chọn trục biểu đồ cũ để tránh xung đột file mới
+            for key in ["2d_x", "2d_y", "3d_x", "3d_y", "3d_z", "labels", "preprocess_cols"]:
+                if key in st.session_state:
+                    del st.session_state[key]
+
             st.session_state["X_scaled"] = X_scaled
             st.session_state["selected_columns"] = selected_columns
             st.session_state["preprocess_cols"] = selected_columns
