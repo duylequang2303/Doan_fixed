@@ -71,17 +71,22 @@ class Visualization:
         Vẽ biểu đồ phân cụm 2D dựa trên 2 thuộc tính được chọn.
         """
         try:
-            xi = selected_columns.index(x_label)
-            yi = selected_columns.index(y_label)
+            cols_clean = [str(c).strip() for c in selected_columns]
+            xi = cols_clean.index(str(x_label).strip())
+            yi = cols_clean.index(str(y_label).strip())
         except ValueError as e:
             st.error(f"❌ Không tìm thấy cột trong dữ liệu: {e}")
             return
 
+        # Đảm bảo X là mảng numpy và labels là mảng 1 chiều phẳng
+        X_arr = np.array(X)
+        labels_arr = np.array(labels).flatten()
+
         fig, ax = plt.subplots()
         scatter = ax.scatter(
-            X[:, xi],
-            X[:, yi],
-            c=labels,
+            X_arr[:, xi],
+            X_arr[:, yi],
+            c=labels_arr,
             cmap="tab10"
         )
         ax.set_xlabel(x_label)
@@ -105,19 +110,22 @@ class Visualization:
             st.error(f"❌ Không tìm thấy cột trong dữ liệu đã tiền xử lý. Hãy nhấn nút Tiền xử lý lại ở Bước 2.")
             return
 
-        if X.shape[1] <= max(xi, yi, zi):
-            st.warning(f"❌ Dữ liệu đã xử lý có {X.shape[1]} thuộc tính, không khớp với chỉ mục {max(xi, yi, zi)}.")
+        # Ép kiểu an toàn sang numpy array để tránh lỗi chỉ mục mảng
+        X_arr = np.array(X)
+        labels_arr = np.array(labels).flatten()
+
+        if X_arr.shape[1] <= max(xi, yi, zi):
+            st.warning(f"❌ Dữ liệu đã xử lý có {X_arr.shape[1]} thuộc tính, không khớp với chỉ mục {max(xi, yi, zi)}.")
             return
 
         try:
-            labels_clean = pd.Series(np.array(labels).flatten()).astype(str)
-
-            df_3d = pd.DataFrame({
-                x_label: X[:, xi],
-                y_label: X[:, yi],
-                z_label: X[:, zi],
-                "Nhóm": labels_clean
-            }).dropna()
+            # Tạo DataFrame sạch để vẽ Plotly 3D
+            df_3d = pd.DataFrame()
+            df_3d[x_label] = X_arr[:, xi]
+            df_3d[y_label] = X_arr[:, yi]
+            df_3d[z_label] = X_arr[:, zi]
+            df_3d["Nhóm"] = labels_arr.astype(str)
+            df_3d = df_3d.dropna()
 
             if len(df_3d) == 0:
                 st.error("❌ Không có dữ liệu hợp lệ để vẽ biểu đồ 3D")
@@ -130,7 +138,7 @@ class Visualization:
                 z=z_label,
                 color="Nhóm",
                 title=f"Phân cụm 3D: {x_label} – {y_label} – {z_label}",
-                color_discrete_sequence=px.colors.qualitative.Set3
+                color_discrete_sequence=px.colors.qualitative.Set2
             )
             fig.update_traces(marker=dict(size=5))
             st.plotly_chart(fig, use_container_width=True)
